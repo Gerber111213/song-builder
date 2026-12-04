@@ -1,0 +1,997 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Zero-API Song Studio & Tab Engine</title>
+  <style>
+    :root {
+      --bg: #0f172a;
+      --panel: #1e293b;
+      --panel-alt: #273549;
+      --border: #334155;
+      --text: #f8fafc;
+      --muted: #94a3b8;
+      --accent: #38bdf8;
+      --accent-hover: #0284c7;
+      --success: #10b981;
+      --warning: #f59e0b;
+      --font-mono: 'Courier New', Courier, monospace;
+    }
+
+    * { box-sizing: border-box; margin: 0; padding: 0; }
+    body {
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, "Segoe UI", Roboto, sans-serif;
+      line-height: 1.5;
+      min-height: 100vh;
+      display: flex;
+      flex-direction: column;
+    }
+
+    header {
+      background: var(--panel);
+      border-bottom: 1px solid var(--border);
+      padding: 1rem 1.5rem;
+      display: flex;
+      flex-wrap: wrap;
+      justify-content: space-between;
+      align-items: center;
+      gap: 1rem;
+    }
+
+    .brand h1 { font-size: 1.25rem; letter-spacing: 0.5px; }
+    .brand span { color: var(--accent); font-size: 0.85rem; }
+
+    nav { display: flex; gap: 0.5rem; }
+    .tab-btn {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.6rem 1.1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-weight: 600;
+      transition: 0.2s;
+    }
+    .tab-btn.active {
+      background: var(--accent);
+      color: #0f172a;
+      border-color: var(--accent);
+    }
+
+    main {
+      flex: 1;
+      max-width: 1200px;
+      width: 100%;
+      margin: 0 auto;
+      padding: 1.5rem;
+    }
+
+    .screen { display: none; }
+    .screen.active { display: block; }
+
+    .grid-2 {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 1.5rem;
+    }
+    @media (max-width: 850px) { .grid-2 { grid-template-columns: 1fr; } }
+
+    .card {
+      background: var(--panel);
+      border: 1px solid var(--border);
+      border-radius: 10px;
+      padding: 1.25rem;
+      margin-bottom: 1.5rem;
+    }
+    .card h2 {
+      font-size: 1.1rem;
+      margin-bottom: 0.75rem;
+      color: var(--accent);
+      border-bottom: 1px solid var(--border);
+      padding-bottom: 0.4rem;
+    }
+
+    label { display: block; font-size: 0.85rem; color: var(--muted); margin-bottom: 0.3rem; }
+    input[type="text"], select, textarea {
+      width: 100%;
+      background: var(--bg);
+      color: var(--text);
+      border: 1px solid var(--border);
+      border-radius: 6px;
+      padding: 0.65rem;
+      font-size: 0.95rem;
+      margin-bottom: 0.8rem;
+    }
+    textarea { min-height: 90px; resize: vertical; font-family: inherit; }
+
+    .coach-box {
+      background: var(--panel-alt);
+      border-left: 4px solid var(--warning);
+      padding: 0.75rem 1rem;
+      border-radius: 4px;
+      margin-bottom: 1rem;
+      font-size: 0.9rem;
+    }
+    .coach-box strong { color: var(--warning); display: block; margin-bottom: 0.2rem; }
+
+    .checkbox-grid {
+      display: grid;
+      grid-template-columns: repeat(auto-fill, minmax(150px, 1fr));
+      gap: 0.6rem;
+      margin-bottom: 1rem;
+    }
+    .check-item {
+      background: var(--bg);
+      border: 1px solid var(--border);
+      padding: 0.6rem 0.8rem;
+      border-radius: 6px;
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      cursor: pointer;
+    }
+    .check-item input { accent-color: var(--accent); width: 16px; height: 16px; }
+
+    .btn-primary {
+      background: var(--accent);
+      color: #0f172a;
+      border: none;
+      padding: 0.75rem 1.4rem;
+      border-radius: 6px;
+      font-weight: 700;
+      cursor: pointer;
+      font-size: 1rem;
+      transition: 0.2s;
+    }
+    .btn-primary:hover { background: var(--accent-hover); color: white; }
+
+    .btn-secondary {
+      background: var(--panel-alt);
+      color: var(--text);
+      border: 1px solid var(--border);
+      padding: 0.5rem 1rem;
+      border-radius: 6px;
+      cursor: pointer;
+      font-size: 0.85rem;
+    }
+    .btn-secondary:hover { border-color: var(--accent); }
+
+    .pill-row { display: flex; flex-wrap: wrap; gap: 0.4rem; margin-bottom: 0.8rem; }
+    .pill {
+      background: var(--panel-alt);
+      border: 1px solid var(--border);
+      padding: 0.25rem 0.6rem;
+      border-radius: 99px;
+      font-size: 0.8rem;
+      cursor: pointer;
+    }
+    .pill:hover { border-color: var(--accent); color: var(--accent); }
+
+    .stats-bar {
+      display: flex;
+      gap: 1rem;
+      font-size: 0.85rem;
+      color: var(--muted);
+      margin-bottom: 0.5rem;
+    }
+
+    /* Screen 2: Sheet Music & Tabs */
+    .transport-bar {
+      display: flex;
+      flex-wrap: wrap;
+      align-items: center;
+      gap: 1rem;
+      background: var(--panel-alt);
+      padding: 1rem;
+      border-radius: 8px;
+      margin-bottom: 1.5rem;
+    }
+    .toggle-bar {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.6rem;
+      margin-bottom: 1.5rem;
+    }
+    .inst-toggle {
+      padding: 0.5rem 1rem;
+      border-radius: 20px;
+      border: 1px solid var(--accent);
+      background: transparent;
+      color: var(--text);
+      cursor: pointer;
+      font-weight: 600;
+    }
+    .inst-toggle.on {
+      background: var(--accent);
+      color: #0f172a;
+    }
+
+    .notation-block {
+      background: #0b1120;
+      border: 1px solid var(--border);
+      border-radius: 8px;
+      padding: 1rem;
+      margin-bottom: 1.25rem;
+      overflow-x: auto;
+    }
+    .notation-header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      margin-bottom: 0.75rem;
+    }
+    .tab-ascii {
+      font-family: var(--font-mono);
+      font-size: 0.9rem;
+      line-height: 1.35;
+      color: #e2e8f0;
+      white-space: pre;
+    }
+    svg.staff-svg {
+      background: #f8fafc;
+      border-radius: 6px;
+      display: block;
+      margin-bottom: 0.75rem;
+    }
+
+    .lyric-sheet-preview {
+      white-space: pre-wrap;
+      background: var(--bg);
+      padding: 1rem;
+      border-radius: 6px;
+      border: 1px solid var(--border);
+      font-size: 0.95rem;
+    }
+  </style>
+</head>
+<body>
+
+<header>
+  <div class="brand">
+    <h1>Zero-API Song Studio</h1>
+    <span>Offline Rule-Based Lyric Coach + Procedural Music & Tab Engine</span>
+  </div>
+  <nav>
+    <button class="tab-btn active" onclick="switchScreen('writer')">1. Lyric Coach & Style Setup</button>
+    <button class="tab-btn" onclick="switchScreen('score')">2. Sheet Music, Tabs & Playback</button>
+  </nav>
+</header>
+
+<main>
+  <!-- SCREEN 1: WRITER & STYLE SETUP -->
+  <section id="screen-writer" class="screen active">
+    <div class="grid-2">
+      <!-- LEFT COLUMN: LYRIC COACHING -->
+      <div>
+        <div class="card">
+          <h2>Song Blueprint & Theme</h2>
+          <label for="song-title">Working Song Title</label>
+          <input type="text" id="song-title" placeholder="e.g., Northern Lights & Gravel Roads" value="Midnight Ridge" />
+
+          <label for="song-theme">Core Theme / Emotion</label>
+          <select id="song-theme" onchange="updateCoachPrompts()">
+            <option value="resilience">Resilience & Overcoming Struggle</option>
+            <option value="nostalgia">Nostalgia & Hometown Memories</option>
+            <option value="rebellion">Rebellion & Breaking Free</option>
+            <option value="heartbreak">Heartbreak & Loss</option>
+            <option value="adventure">Wilderness & Open Road Adventure</option>
+          </select>
+
+          <div id="theme-coach-tip" class="coach-box"></div>
+        </div>
+
+        <!-- STRUCTURED SONG PARTS WITH COACHING -->
+        <div class="card">
+          <h2>Part 1: Verse 1 (Set the Scene)</h2>
+          <div class="coach-box">
+            <strong>Coach's Rule: Show, Don't Tell</strong>
+            Anchor the listener in a physical place, time, or sensory detail (cold air, headlights, gravel) before explaining your feelings. Aim for 4 lines with an AABB or ABAB rhyme scheme.
+          </div>
+          <div class="stats-bar" id="stats-v1">Lines: 0 | Avg Syllables/Line: 0</div>
+          <textarea id="lyrics-v1" oninput="analyzeLyrics('v1')" placeholder="Write Verse 1 here..."></textarea>
+          <button class="btn-secondary" onclick="insertPromptLine('v1')">+ Insert Theme Starter Line</button>
+        </div>
+
+        <div class="card">
+          <h2>Part 2: Pre-Chorus (Build the Tension)</h2>
+          <div class="coach-box">
+            <strong>Coach's Rule: Shift the Rhythm</strong>
+            Use shorter lines or rising questions to create urgency right before the chorus drops.
+          </div>
+          <div class="stats-bar" id="stats-pre">Lines: 0 | Avg Syllables/Line: 0</div>
+          <textarea id="lyrics-pre" oninput="analyzeLyrics('pre')" placeholder="Write 2–4 lines of rising tension..."></textarea>
+          <button class="btn-secondary" onclick="insertPromptLine('pre')">+ Insert Tension Line</button>
+        </div>
+
+        <div class="card">
+          <h2>Part 3: Chorus (The Core Hook)</h2>
+          <div class="coach-box">
+            <strong>Coach's Rule: State the Thesis & Title</strong>
+            Put your song title on the first or last line. Use punchy, repeatable phrasing that summarizes the whole song's message.
+          </div>
+          <div class="stats-bar" id="stats-chorus">Lines: 0 | Avg Syllables/Line: 0</div>
+          <textarea id="lyrics-chorus" oninput="analyzeLyrics('chorus')" placeholder="Write your main Chorus hook..."></textarea>
+          <button class="btn-secondary" onclick="insertPromptLine('chorus')">+ Insert Hook Idea</button>
+        </div>
+
+        <div class="card">
+          <h2>Part 4: Verse 2 & Bridge (Develop & Twist)</h2>
+          <div class="coach-box">
+            <strong>Coach's Rule: Advance the Story, Then Flip Perspective</strong>
+            Verse 2 moves the story forward in time. The Bridge introduces a new realization or contrast before the final chorus.
+          </div>
+          <label>Verse 2</label>
+          <textarea id="lyrics-v2" placeholder="Advance the story in Verse 2..."></textarea>
+          <label>Bridge</label>
+          <textarea id="lyrics-bridge" placeholder="A new perspective or emotional peak..."></textarea>
+        </div>
+      </div>
+
+      <!-- RIGHT COLUMN: RHYME HELPER, INSTRUMENTS & BAND STYLE -->
+      <div>
+        <div class="card">
+          <h2>Offline Rhyme & Word Bank</h2>
+          <label for="rhyme-input">Type an ending word to find offline rhymes:</label>
+          <div style="display:flex; gap:0.5rem;">
+            <input type="text" id="rhyme-input" placeholder="e.g., night, road, fire, cold, scar" />
+            <button class="btn-secondary" style="height:40px;" onclick="findRhymes()">Find</button>
+          </div>
+          <div id="rhyme-results" class="pill-row"></div>
+        </div>
+
+        <div class="card">
+          <h2>"Sounds Like" Band / Style Preset</h2>
+          <label for="band-style">Choose a Sonic Reference:</label>
+          <select id="band-style">
+            <option value="foo_fighters">Foo Fighters / Modern Alt-Rock (Driving 4/4, Power Chords, 132 BPM)</option>
+            <option value="lumineers">The Lumineers / Folk-Rock Stomp (Acoustic Warmth, Major Key, 118 BPM)</option>
+            <option value="metallica">Metallica / Thrash & Heavy Riff (E Minor, Palm-Muted Chugs, 148 BPM)</option>
+            <option value="johnny_cash">Johnny Cash / Outlaw Country (Boom-Chicka Bass, Twang, 110 BPM)</option>
+            <option value="radiohead">Radiohead / Atmospheric Art-Rock (Minor 7ths, Syncopated, 96 BPM)</option>
+            <option value="blink182">Blink-182 / Pop-Punk Anthem (Fast I-V-vi-IV, Octave Leads, 162 BPM)</option>
+          </select>
+          <div id="style-breakdown" class="coach-box" style="border-color: var(--accent);">
+            <strong style="color: var(--accent);">Arrangement Blueprint</strong>
+            Select a band style and instruments below, then generate your playable score and tabs.
+          </div>
+        </div>
+
+        <div class="card">
+          <h2>Select Instruments (Checkboxes)</h2>
+          <div class="checkbox-grid">
+            <label class="check-item"><input type="checkbox" id="inst-guitar" checked /> Electric/Acoustic Guitar</label>
+            <label class="check-item"><input type="checkbox" id="inst-bass" checked /> Bass Guitar</label>
+            <label class="check-item"><input type="checkbox" id="inst-piano" checked /> Piano / Keys</label>
+            <label class="check-item"><input type="checkbox" id="inst-drums" checked /> Drum Kit</label>
+            <label class="check-item"><input type="checkbox" id="inst-lead" /> Lead Melody / Vocal</label>
+          </div>
+
+          <button class="btn-primary" style="width:100%;" onclick="generateSongAndOpenScore()">
+            Generate Music, Sheet Score & Tabs →
+          </button>
+        </div>
+      </div>
+    </div>
+  </section>
+
+  <!-- SCREEN 2: SHEET MUSIC, TABS & AUDIO PLAYER -->
+  <section id="screen-score" class="screen">
+    <div class="transport-bar">
+      <button class="btn-primary" id="play-btn" onclick="togglePlay()">▶ Play Arrangement</button>
+      <button class="btn-secondary" onclick="stopPlayback()">■ Stop</button>
+      <div>
+        <strong id="score-title">Midnight Ridge</strong>
+        <div id="score-meta" style="font-size:0.85rem; color:var(--muted);">Key: E Minor | Tempo: 132 BPM | Progression: Em - C - G - D</div>
+      </div>
+      <div style="margin-left:auto;">
+        <button class="btn-secondary" onclick="exportSongText()">Export Full Song & Tabs (.txt)</button>
+      </div>
+    </div>
+
+    <div class="card">
+      <h2>Instrument View Toggles (Show / Hide Tracks & Audio Mute)</h2>
+      <p style="font-size:0.85rem; color:var(--muted); margin-bottom:0.75rem;">
+        Click an instrument pill below to toggle its Sheet Music, Tablature, and audio channel on or off.
+      </p>
+      <div id="score-toggles" class="toggle-bar"></div>
+    </div>
+
+    <div id="notation-container"></div>
+
+    <div class="card">
+      <h2>Assembled Lyric Sheet & Chords</h2>
+      <div id="final-lyric-sheet" class="lyric-sheet-preview"></div>
+    </div>
+  </section>
+</main>
+
+<script>
+  // --- OFFLINE SONGWRITING COACH DATA ---
+  const THEME_GUIDES = {
+    resilience: {
+      tip: "Focus on physical endurance: cold weather, uphill climbs, scarred hands, and refusing to quit when lights go out.",
+      v1: "Frost on the windshield, five miles left to climb,\nEvery mile behind me took a piece of time.",
+      pre: "My lungs are burning, the radio is dead,\nStill I keep my eyes on the road ahead.",
+      chorus: "We don't break when the storm rolls in,\nWe stand tall where the wild winds begin."
+    },
+    nostalgia: {
+      tip: "Use specific objects from the past: rusted tailgates, porch lights, summer dusk, and cassette tapes.",
+      v1: "Gravel dust settling under Friday night lights,\nWe had a tank of gas and endless summer nights.",
+      pre: "Funny how the years slip through your hands,\nLike footprints washing off the river sand.",
+      chorus: "Take me back to the sound of that old screen door,\nWhen we didn't know what we were running for."
+    },
+    rebellion: {
+      tip: "Contrast cages, clocks, and concrete walls against open highways, noise, and midnight escapes.",
+      v1: "Clocking in at seven under fluorescent grey,\nCounting every second till I break away.",
+      pre: "They built a fence around the lives we lead,\nBut they can't lock down what we really need.",
+      chorus: "Turn the amps up loud, let the sirens wail,\nWe're cutting loose and jumping off the rails."
+    },
+    heartbreak: {
+      tip: "Focus on absence: an empty coffee cup, a half-packed closet, or silence in a loud room.",
+      v1: "Your keys are still sitting by the kitchen sink,\nI pour a cup of coffee that I never drink.",
+      pre: "Every quiet corner echoes out your name,\nNothing in this house will ever feel the same.",
+      chorus: "You left a shadow where the sunlight used to fall,\nNow I'm just talking to an empty hallway wall."
+    },
+    adventure: {
+      tip: "Highlight elevation, maps, compass bearings, campfires, and leaving city skylines behind.",
+      v1: "Boots laced tight before the sun clears the ridge,\nLeaving all the traffic back across the bridge.",
+      pre: "No signal bars, just granite and the sky,\nWatching timberline fall far behind.",
+      chorus: "Out on the Midnight Ridge where the eagles fly,\nNothing between my boots and the open sky."
+    }
+  };
+
+  const RHYME_BANK = {
+    night: ["light", "sight", "fight", "bright", "tight", "flight", "height", "might"],
+    road: ["load", "code", "mode", "showed", "flowed", "strode", "explode"],
+    fire: ["wire", "higher", "desire", "tire", "spire", "choir"],
+    cold: ["hold", "gold", "bold", "told", "fold", "old", "sold"],
+    sky: ["high", "fly", "by", "try", "goodbye", "lie", "sigh"],
+    rain: ["pain", "train", "vein", "stain", "chain", "remain", "again"],
+    heart: ["start", "part", "apart", "dark", "spark", "chart"],
+    time: ["climb", "rhyme", "prime", "line", "shine", "mine", "sign"],
+    fall: ["wall", "call", "tall", "all", "small", "hall", "crawl"],
+    stone: ["alone", "bone", "home", "known", "throne", "own", "zone"]
+  };
+
+  // --- BAND STYLE PRESETS ---
+  const STYLE_PRESETS = {
+    foo_fighters: {
+      name: "Foo Fighters / Modern Alt-Rock",
+      key: "E Minor",
+      bpm: 132,
+      chords: ["Em", "C", "G", "D"],
+      progressionNotes: [
+        { chord: "Em", rootMidi: 40, notes: [52, 55, 59, 64], guitarFrets: [0, 2, 2, 0, 0, 0], bassFret: 0 },
+        { chord: "C",  rootMidi: 48, notes: [48, 52, 55, 60], guitarFrets: [-1, 3, 2, 0, 1, 0], bassFret: 3 },
+        { chord: "G",  rootMidi: 43, notes: [55, 59, 62, 67], guitarFrets: [3, 2, 0, 0, 3, 3], bassFret: 3 },
+        { chord: "D",  rootMidi: 50, notes: [50, 57, 62, 66], guitarFrets: [-1, -1, 0, 2, 3, 2], bassFret: 5 }
+      ],
+      leadMelody: [64, 67, 66, 64, 60, 64, 62, 59, 62, 64, 67, 66, 62, 64, 66, 62],
+      drumPattern: "1-and-2-and-3-and-4-and (Driving 8th-note hi-hats, heavy snare on 2 & 4)"
+    },
+    lumineers: {
+      name: "The Lumineers / Folk-Rock Stomp",
+      key: "C Major",
+      bpm: 118,
+      chords: ["C", "F", "C", "G"],
+      progressionNotes: [
+        { chord: "C", rootMidi: 48, notes: [48, 52, 55, 60], guitarFrets: [-1, 3, 2, 0, 1, 0], bassFret: 3 },
+        { chord: "F", rootMidi: 41, notes: [53, 57, 60, 65], guitarFrets: [1, 3, 3, 2, 1, 1], bassFret: 1 },
+        { chord: "C", rootMidi: 48, notes: [48, 52, 55, 60], guitarFrets: [-1, 3, 2, 0, 1, 0], bassFret: 3 },
+        { chord: "G", rootMidi: 43, notes: [55, 59, 62, 67], guitarFrets: [3, 2, 0, 0, 0, 3], bassFret: 3 }
+      ],
+      leadMelody: [60, 64, 67, 64, 65, 69, 67, 65, 64, 60, 62, 64, 62, 59, 60, 62],
+      drumPattern: "Four-on-the-floor kick stomp with tambourine/snare on 2 & 4"
+    },
+    metallica: {
+      name: "Metallica / Thrash & Heavy Riff",
+      key: "E Minor",
+      bpm: 148,
+      chords: ["E5", "G5", "A5", "Bb5-A5"],
+      progressionNotes: [
+        { chord: "E5", rootMidi: 40, notes: [40, 47, 52, 55], guitarFrets: [0, 2, 2, -1, -1, -1], bassFret: 0 },
+        { chord: "G5", rootMidi: 43, notes: [43, 50, 55, 58], guitarFrets: [3, 5, 5, -1, -1, -1], bassFret: 3 },
+        { chord: "A5", rootMidi: 45, notes: [45, 52, 57, 60], guitarFrets: [5, 7, 7, -1, -1, -1], bassFret: 5 },
+        { chord: "Bb5",rootMidi: 46, notes: [46, 53, 58, 61], guitarFrets: [6, 8, 8, -1, -1, -1], bassFret: 6 }
+      ],
+      leadMelody: [52, 52, 55, 52, 58, 57, 55, 52, 57, 57, 60, 57, 58, 57, 55, 52],
+      drumPattern: "Galloping double-kick pulse with aggressive snare accents"
+    },
+    johnny_cash: {
+      name: "Johnny Cash / Outlaw Country",
+      key: "A Major",
+      bpm: 110,
+      chords: ["A", "D", "A", "E"],
+      progressionNotes: [
+        { chord: "A", rootMidi: 45, notes: [57, 61, 64, 69], guitarFrets: [-1, 0, 2, 2, 2, 0], bassFret: 0 },
+        { chord: "D", rootMidi: 50, notes: [50, 57, 62, 66], guitarFrets: [-1, -1, 0, 2, 3, 2], bassFret: 0 },
+        { chord: "A", rootMidi: 45, notes: [57, 61, 64, 69], guitarFrets: [-1, 0, 2, 2, 2, 0], bassFret: 0 },
+        { chord: "E", rootMidi: 40, notes: [52, 56, 59, 64], guitarFrets: [0, 2, 2, 1, 0, 0], bassFret: 0 }
+      ],
+      leadMelody: [61, 64, 66, 64, 62, 66, 69, 66, 64, 61, 59, 61, 59, 56, 57, 59],
+      drumPattern: "Train-beat snare brush shuffle (boom-chicka-boom-chicka)"
+    },
+    radiohead: {
+      name: "Radiohead / Atmospheric Art-Rock",
+      key: "B Minor",
+      bpm: 96,
+      chords: ["Bm7", "Gmaj7", "Em9", "F#7"],
+      progressionNotes: [
+        { chord: "Bm7",   rootMidi: 47, notes: [59, 62, 66, 69], guitarFrets: [-1, 2, 4, 2, 3, 2], bassFret: 2 },
+        { chord: "Gmaj7", rootMidi: 43, notes: [55, 59, 62, 66], guitarFrets: [3, -1, 4, 4, 3, -1], bassFret: 3 },
+        { chord: "Em9",   rootMidi: 40, notes: [52, 55, 59, 66], guitarFrets: [0, 2, 0, 0, 0, 2], bassFret: 0 },
+        { chord: "F#7",   rootMidi: 42, notes: [54, 58, 61, 64], guitarFrets: [2, 4, 2, 3, 2, 2], bassFret: 2 }
+      ],
+      leadMelody: [66, 64, 62, 59, 62, 66, 67, 66, 64, 62, 59, 58, 59, 61, 62, 58],
+      drumPattern: "Syncopated cross-stick rimshot with ghost snare notes"
+    },
+    blink182: {
+      name: "Blink-182 / Pop-Punk Anthem",
+      key: "C Major",
+      bpm: 162,
+      chords: ["C5", "G5", "Am", "F5"],
+      progressionNotes: [
+        { chord: "C5", rootMidi: 48, notes: [48, 55, 60, 64], guitarFrets: [-1, 3, 5, 5, -1, -1], bassFret: 3 },
+        { chord: "G5", rootMidi: 43, notes: [43, 50, 55, 59], guitarFrets: [3, 5, 5, -1, -1, -1], bassFret: 3 },
+        { chord: "Am", rootMidi: 45, notes: [45, 52, 57, 60], guitarFrets: [5, 7, 7, -1, -1, -1], bassFret: 5 },
+        { chord: "F5", rootMidi: 41, notes: [41, 48, 53, 57], guitarFrets: [1, 3, 3, -1, -1, -1], bassFret: 1 }
+      ],
+      leadMelody: [67, 64, 60, 64, 67, 62, 59, 62, 69, 64, 60, 64, 65, 60, 57, 60],
+      drumPattern: "Fast punk beat: Kick on 1 & 3, Snare on 2 & 4, open hi-hat wash"
+    }
+  };
+
+  let activeInstruments = {
+    guitar: true,
+    bass: true,
+    piano: true,
+    drums: true,
+    lead: false
+  };
+
+  let audioCtx = null;
+  let isPlaying = false;
+  let playTimer = null;
+  let currentStep = 0;
+
+  // --- INITIALIZE COACH ---
+  function updateCoachPrompts() {
+    const theme = document.getElementById("song-theme").value;
+    const guide = THEME_GUIDES[theme];
+    document.getElementById("theme-coach-tip").innerHTML =
+      `<strong>Theme Coaching Tip:</strong> ${guide.tip}`;
+  }
+  updateCoachPrompts();
+
+  function insertPromptLine(section) {
+    const theme = document.getElementById("song-theme").value;
+    const box = document.getElementById(`lyrics-${section}`);
+    const starter = THEME_GUIDES[theme][section];
+    box.value = box.value ? box.value + "\n" + starter : starter;
+    analyzeLyrics(section);
+  }
+
+  function countSyllables(word) {
+    word = word.toLowerCase().replace(/[^a-z]/g, "");
+    if (!word) return 0;
+    if (word.length <= 3) return 1;
+    word = word.replace(/(?:[^laeiouy]es|ed|[^laeiouy]e)$/, "");
+    word = word.replace(/^y/, "");
+    const matches = word.match(/[aeiouy]{1,2}/g);
+    return matches ? matches.length : 1;
+  }
+
+  function analyzeLyrics(section) {
+    const text = document.getElementById(`lyrics-${section}`).value.trim();
+    const lines = text ? text.split("\n").filter(l => l.trim().length > 0) : [];
+    let totalSyllables = 0;
+    lines.forEach(line => {
+      line.split(/\s+/).forEach(w => { totalSyllables += countSyllables(w); });
+    });
+    const avg = lines.length ? (totalSyllables / lines.length).toFixed(1) : 0;
+    document.getElementById(`stats-${section}`).textContent =
+      `Lines: ${lines.length} | Avg Syllables/Line: ${avg}`;
+  }
+
+  function findRhymes() {
+    const input = document.getElementById("rhyme-input").value.trim().toLowerCase();
+    const container = document.getElementById("rhyme-results");
+    container.innerHTML = "";
+    if (!input) return;
+
+    let matches = RHYME_BANK[input];
+    if (!matches) {
+      // Suffix matching fallback across entire bank
+      const suffix = input.slice(-2);
+      matches = [];
+      Object.entries(RHYME_BANK).forEach(([key, list]) => {
+        if (key.endsWith(suffix)) matches.push(key, ...list);
+      });
+      matches = [...new Set(matches)].filter(w => w !== input);
+    }
+
+    if (!matches || matches.length === 0) {
+      container.innerHTML = `<span style="color:var(--muted); font-size:0.85rem;">No exact match in offline bank—try ending words like night, road, fire, cold, sky, rain, heart, time, fall, or stone.</span>`;
+      return;
+    }
+
+    matches.forEach(word => {
+      const pill = document.createElement("span");
+      pill.className = "pill";
+      pill.textContent = word;
+      pill.onclick = () => {
+        navigator.clipboard?.writeText(word);
+        pill.textContent = `${word} ✓`;
+      };
+      container.appendChild(pill);
+    });
+  }
+
+  function switchScreen(name) {
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById(`screen-${name}`).classList.add("active");
+    event.target.classList.add("active");
+  }
+
+  // --- GENERATE SCORE & TABS ---
+  function generateSongAndOpenScore() {
+    activeInstruments = {
+      guitar: document.getElementById("inst-guitar").checked,
+      bass: document.getElementById("inst-bass").checked,
+      piano: document.getElementById("inst-piano").checked,
+      drums: document.getElementById("inst-drums").checked,
+      lead: document.getElementById("inst-lead").checked
+    };
+
+    const title = document.getElementById("song-title").value.trim() || "Untitled Track";
+    const styleKey = document.getElementById("band-style").value;
+    const preset = STYLE_PRESETS[styleKey];
+
+    document.getElementById("score-title").textContent = `${title} (${preset.name})`;
+    document.getElementById("score-meta").textContent =
+      `Key: ${preset.key} | Tempo: ${preset.bpm} BPM | Chords: ${preset.chords.join(" - ")}`;
+
+    renderInstrumentToggles();
+    renderNotationBlocks(preset);
+    renderLyricSheet(preset);
+
+    document.querySelectorAll(".screen").forEach(s => s.classList.remove("active"));
+    document.querySelectorAll(".tab-btn").forEach(b => b.classList.remove("active"));
+    document.getElementById("screen-score").classList.add("active");
+    document.querySelectorAll(".tab-btn")[1].classList.add("active");
+  }
+
+  function renderInstrumentToggles() {
+    const bar = document.getElementById("score-toggles");
+    bar.innerHTML = "";
+    const labels = {
+      guitar: "🎸 Guitar (Staff + 6-String Tab)",
+      bass: "🎸 Bass (Bass Clef + 4-String Tab)",
+      piano: "🎹 Piano / Keys (Grand Staff + Chords)",
+      drums: "🥁 Drums (Percussion Tab & Groove)",
+      lead: "🎤 Lead Melody (Treble Staff + Tab)"
+    };
+
+    Object.keys(labels).forEach(inst => {
+      const btn = document.createElement("button");
+      btn.className = "inst-toggle" + (activeInstruments[inst] ? " on" : "");
+      btn.textContent = labels[inst];
+      btn.onclick = () => {
+        activeInstruments[inst] = !activeInstruments[inst];
+        btn.classList.toggle("on", activeInstruments[inst]);
+        const preset = STYLE_PRESETS[document.getElementById("band-style").value];
+        renderNotationBlocks(preset);
+      };
+      bar.appendChild(btn);
+    });
+  }
+
+  function buildStaffSVG(midiNotes, chordLabels, clef = "treble") {
+    const width = 760;
+    const height = 130;
+    let svg = `<svg class="staff-svg" width="${width}" height="${height}" viewBox="0 0 ${width} ${height}">`;
+
+    // 5 staff lines
+    for (let i = 0; i < 5; i++) {
+      const y = 35 + i * 14;
+      svg += `<line x1="20" y1="${y}" x2="${width - 20}" y2="${y}" stroke="#64748b" stroke-width="1.2" />`;
+    }
+
+    // Clef label
+    svg += `<text x="28" y="75" font-size="28" font-family="serif" fill="#0f172a">${clef === "bass" ? "𝄢" : "𝄞"}</text>`;
+
+    // Measures & Notes
+    const stepX = (width - 110) / midiNotes.length;
+    midiNotes.forEach((midi, idx) => {
+      const x = 85 + idx * stepX;
+      // Bar line every 4 beats
+      if (idx % 4 === 0) {
+        svg += `<line x1="${x - 15}" y1="35" x2="${x - 15}" y2="91" stroke="#334155" stroke-width="1.5" />`;
+        const chordText = chordLabels[Math.floor(idx / 4)] || "";
+        svg += `<text x="${x - 5}" y="22" font-size="13" font-weight="bold" fill="#0284c7">${chordText}</text>`;
+      }
+
+      // Map MIDI pitch to vertical staff position
+      const baseMidi = clef === "bass" ? 43 : 64; // G2 for bass, E4 for treble
+      const semitoneOffset = midi - baseMidi;
+      const y = 91 - Math.round(semitoneOffset * 3.8);
+
+      // Note head & stem
+      svg += `<ellipse cx="${x}" cy="${y}" rx="6" ry="4.5" fill="#0f172a" />`;
+      svg += `<line x1="${x + 5.5}" y1="${y}" x2="${x + 5.5}" y2="${y - 26}" stroke="#0f172a" stroke-width="1.5" />`;
+    });
+
+    svg += `</svg>`;
+    return svg;
+  }
+
+  function renderNotationBlocks(preset) {
+    const container = document.getElementById("notation-container");
+    container.innerHTML = "";
+
+    // 1. GUITAR
+    if (activeInstruments.guitar) {
+      const notes = preset.progressionNotes.flatMap(p => [p.notes[0], p.notes[1], p.notes[2], p.notes[3]]);
+      const svg = buildStaffSVG(notes, preset.chords, "treble");
+
+      const strings = ["e", "B", "G", "D", "A", "E"];
+      let tabLines = strings.map((s, sIdx) => {
+        let row = `${s}|`;
+        preset.progressionNotes.forEach(bar => {
+          const fret = bar.guitarFrets[5 - sIdx];
+          const fStr = fret === -1 ? "-" : String(fret);
+          row += `--${fStr.padEnd(2, "-")}--${fStr.padEnd(2, "-")}--${fStr.padEnd(2, "-")}--${fStr.padEnd(2, "-")}|`;
+        });
+        return row;
+      }).join("\n");
+
+      container.innerHTML += `
+        <div class="notation-block">
+          <div class="notation-header">
+            <strong>🎸 Guitar — Standard Notation & 6-String Tablature</strong>
+            <span style="color:var(--accent); font-size:0.85rem;">Chords: ${preset.chords.join(" | ")}</span>
+          </div>
+          ${svg}
+          <div class="tab-ascii">${tabLines}</div>
+        </div>`;
+    }
+
+    // 2. BASS
+    if (activeInstruments.bass) {
+      const notes = preset.progressionNotes.flatMap(p => [p.rootMidi, p.rootMidi, p.rootMidi + 7, p.rootMidi]);
+      const svg = buildStaffSVG(notes, preset.chords, "bass");
+
+      const bassStrings = ["G", "D", "A", "E"];
+      let bassTab = bassStrings.map((s, sIdx) => {
+        let row = `${s}|`;
+        preset.progressionNotes.forEach(bar => {
+          if (sIdx === 3) {
+            const f = String(bar.bassFret);
+            row += `--${f.padEnd(2, "-")}--${f.padEnd(2, "-")}--${f.padEnd(2, "-")}--${f.padEnd(2, "-")}|`;
+          } else if (sIdx === 2) {
+            const fifth = String(bar.bassFret + 2);
+            row += `----------${fifth.padEnd(2, "-")}----|`;
+          } else {
+            row += `----------------|`;
+          }
+        });
+        return row;
+      }).join("\n");
+
+      container.innerHTML += `
+        <div class="notation-block">
+          <div class="notation-header">
+            <strong>🎸 Bass Guitar — Bass Clef & 4-String Tablature</strong>
+            <span style="color:var(--accent); font-size:0.85rem;">Root-Fifth Groove</span>
+          </div>
+          ${svg}
+          <div class="tab-ascii">${bassTab}</div>
+        </div>`;
+    }
+
+    // 3. PIANO
+    if (activeInstruments.piano) {
+      const notes = preset.progressionNotes.flatMap(p => p.notes);
+      const svg = buildStaffSVG(notes, preset.chords, "treble");
+      const chordVoicings = preset.progressionNotes.map(p =>
+        `Bar (${p.chord}): Left Hand Bass [MIDI ${p.rootMidi}] + Right Hand Arpeggio [${p.notes.join(", ")}]`
+      ).join("\n");
+
+      container.innerHTML += `
+        <div class="notation-block">
+          <div class="notation-header">
+            <strong>🎹 Piano / Keys — Treble Voicings & Chord Chart</strong>
+            <span style="color:var(--accent); font-size:0.85rem;">Key: ${preset.key}</span>
+          </div>
+          ${svg}
+          <div class="tab-ascii">${chordVoicings}</div>
+        </div>`;
+    }
+
+    // 4. DRUMS
+    if (activeInstruments.drums) {
+      const drumTab = [
+        `Groove: ${preset.drumPattern}`,
+        `Count |1 + 2 + 3 + 4 + |1 + 2 + 3 + 4 + |1 + 2 + 3 + 4 + |1 + 2 + 3 + 4 + |`,
+        `HH    |x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|x-x-x-x-x-x-x-x-|`,
+        `Snare |----o-------o---|----o-------o---|----o-------o---|----o-------o-oo|`,
+        `Kick  |o-------o-------|o-------o-------|o-------o-------|o-------o-------|`
+      ].join("\n");
+
+      container.innerHTML += `
+        <div class="notation-block">
+          <div class="notation-header">
+            <strong>🥁 Drum Kit — Percussion Tablature</strong>
+            <span style="color:var(--accent); font-size:0.85rem;">${preset.bpm} BPM</span>
+          </div>
+          <div class="tab-ascii">${drumTab}</div>
+        </div>`;
+    }
+
+    // 5. LEAD MELODY
+    if (activeInstruments.lead) {
+      const svg = buildStaffSVG(preset.leadMelody, preset.chords, "treble");
+      const leadTab = "e|--" + preset.leadMelody.map(m => String(m - 52).padStart(2, "-")).join("--") + "--|";
+      container.innerHTML += `
+        <div class="notation-block">
+          <div class="notation-header">
+            <strong>🎤 Lead Melody / Vocal Guide — Treble Staff & High-E Tab</strong>
+          </div>
+          ${svg}
+          <div class="tab-ascii">${leadTab}</div>
+        </div>`;
+    }
+
+    if (container.innerHTML === "") {
+      container.innerHTML = `<div class="card">All instrument tracks are toggled off. Click an instrument pill above to display its sheet music and tab.</div>`;
+    }
+  }
+
+  function renderLyricSheet(preset) {
+    const title = document.getElementById("song-title").value.trim() || "Untitled Track";
+    const v1 = document.getElementById("lyrics-v1").value.trim() || "[Verse 1 lyrics not entered yet]";
+    const pre = document.getElementById("lyrics-pre").value.trim() || "[Pre-Chorus lyrics not entered yet]";
+    const chorus = document.getElementById("lyrics-chorus").value.trim() || "[Chorus lyrics not entered yet]";
+    const v2 = document.getElementById("lyrics-v2").value.trim() || "[Verse 2 lyrics not entered yet]";
+    const bridge = document.getElementById("lyrics-bridge").value.trim() || "[Bridge lyrics not entered yet]";
+
+    const c = preset.chords;
+    document.getElementById("final-lyric-sheet").textContent =
+`${title.toUpperCase()}
+Style: ${preset.name} | Key: ${preset.key} | Tempo: ${preset.bpm} BPM
+Progression: ${c.join(" - ")}
+
+[VERSE 1] (${c[0]} / ${c[1]} / ${c[2]} / ${c[3]})
+${v1}
+
+[PRE-CHORUS] (${c[1]} / ${c[3]})
+${pre}
+
+[CHORUS] (${c[0]} / ${c[1]} / ${c[2]} / ${c[3]})
+${chorus}
+
+[VERSE 2] (${c[0]} / ${c[1]} / ${c[2]} / ${c[3]})
+${v2}
+
+[BRIDGE] (${c[1]} / ${c[2]} / ${c[3]})
+${bridge}
+
+[FINAL CHORUS] (${c[0]} / ${c[1]} / ${c[2]} / ${c[3]})
+${chorus}`;
+  }
+
+  // --- WEB AUDIO API SYNTHESIZER ENGINE (ZERO EXTERNAL ASSETS) ---
+  function midiToFreq(midi) {
+    return 440 * Math.pow(2, (midi - 69) / 12);
+  }
+
+  function triggerNote(freq, duration, type, gainVal) {
+    if (!audioCtx) return;
+    const osc = audioCtx.createOscillator();
+    const gain = audioCtx.createGain();
+    osc.type = type;
+    osc.frequency.setValueAtTime(freq, audioCtx.currentTime);
+
+    gain.gain.setValueAtTime(gainVal, audioCtx.currentTime);
+    gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + duration);
+
+    osc.connect(gain);
+    gain.connect(audioCtx.destination);
+    osc.start();
+    osc.stop(audioCtx.currentTime + duration);
+  }
+
+  function triggerDrum(isKick, isSnare) {
+    if (!audioCtx) return;
+    if (isKick) {
+      const osc = audioCtx.createOscillator();
+      const gain = audioCtx.createGain();
+      osc.frequency.setValueAtTime(140, audioCtx.currentTime);
+      osc.frequency.exponentialRampToValueAtTime(40, audioCtx.currentTime + 0.15);
+      gain.gain.setValueAtTime(0.35, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.18);
+      osc.connect(gain);
+      gain.connect(audioCtx.destination);
+      osc.start();
+      osc.stop(audioCtx.currentTime + 0.18);
+    }
+    if (isSnare) {
+      const bufferSize = audioCtx.sampleRate * 0.12;
+      const buffer = audioCtx.createBuffer(1, bufferSize, audioCtx.sampleRate);
+      const data = buffer.getChannelData(0);
+      for (let i = 0; i < bufferSize; i++) data[i] = Math.random() * 2 - 1;
+      const noise = audioCtx.createBufferSource();
+      noise.buffer = buffer;
+      const gain = audioCtx.createGain();
+      gain.gain.setValueAtTime(0.2, audioCtx.currentTime);
+      gain.gain.exponentialRampToValueAtTime(0.001, audioCtx.currentTime + 0.12);
+      noise.connect(gain);
+      gain.connect(audioCtx.destination);
+      noise.start();
+    }
+  }
+
+  function togglePlay() {
+    if (isPlaying) {
+      stopPlayback();
+      return;
+    }
+    if (!audioCtx) audioCtx = new (window.AudioContext || window.webkitAudioContext)();
+    isPlaying = true;
+    document.getElementById("play-btn").textContent = "❚❚ Pause";
+
+    const preset = STYLE_PRESETS[document.getElementById("band-style").value];
+    const stepMs = (60 / preset.bpm / 2) * 1000; // 8th-note grid
+
+    playTimer = setInterval(() => {
+      const barIdx = Math.floor(currentStep / 8) % 4;
+      const beatInBar = currentStep % 8;
+      const barData = preset.progressionNotes[barIdx];
+
+      if (activeInstruments.bass && beatInBar % 2 === 0) {
+        triggerNote(midiToFreq(barData.rootMidi - 12), 0.35, "triangle", 0.25);
+      }
+      if (activeInstruments.guitar && beatInBar === 0) {
+        barData.notes.forEach(n => triggerNote(midiToFreq(n), 0.9, "sawtooth", 0.06));
+      }
+      if (activeInstruments.piano && beatInBar % 2 === 0) {
+        const note = barData.notes[(beatInBar / 2) % barData.notes.length];
+        triggerNote(midiToFreq(note + 12), 0.4, "sine", 0.12);
+      }
+      if (activeInstruments.lead && beatInBar % 2 === 0) {
+        const leadIdx = (barIdx * 4 + beatInBar / 2) % preset.leadMelody.length;
+        triggerNote(midiToFreq(preset.leadMelody[leadIdx] + 12), 0.38, "square", 0.06);
+      }
+      if (activeInstruments.drums) {
+        const isKick = beatInBar === 0 || beatInBar === 4;
+        const isSnare = beatInBar === 2 || beatInBar === 6;
+        triggerDrum(isKick, isSnare);
+      }
+
+      currentStep = (currentStep + 1) % 32;
+    }, stepMs);
+  }
+
+  function stopPlayback() {
+    isPlaying = false;
+    clearInterval(playTimer);
+    currentStep = 0;
+    document.getElementById("play-btn").textContent = "▶ Play Arrangement";
+  }
+
+  function exportSongText() {
+    const lyrics = document.getElementById("final-lyric-sheet").textContent;
+    const tabs = Array.from(document.querySelectorAll(".tab-ascii")).map(el => el.textContent).join("\n\n");
+    const blob = new Blob([`${lyrics}\n\n=== INSTRUMENT TABS ===\n\n${tabs}`], { type: "text/plain" });
+    const a = document.createElement("a");
+    a.href = URL.createObjectURL(blob);
+    a.download = "song-sheet-and-tabs.txt";
+    a.click();
+  }
+</script>
+</body>
+</html>
